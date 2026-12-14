@@ -11,3 +11,9 @@ button, select, input { font: inherit; padding: 5px 8px; border: 1px solid #c8cc
 button { cursor: pointer; }
 button.primary { background: #4f6df5; color: #fff; border-color: #4f6df5; }
 .err { color: #b42318; margin: 8px 0; }
+
+
+
+.setup section { background: #fff; border: 1px solid #dde0ea; border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; max-height: 340px; overflow: auto; }
+.setup table td, .setup table th { padding: 3px 6px; text-align: left; }
+.setup input, .setup select { width: 150px; }
