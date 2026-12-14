@@ -1,0 +1,13 @@
+* { box-sizing: border-box; }
+body { margin: 0; font: 14px/1.4 system-ui, sans-serif; color: #1f2430; background: #f5f6fa; }
+header { display: flex; align-items: center; gap: 16px; padding: 10px 20px; background: #1f2430; color: #fff; }
+header h1 { font-size: 18px; margin: 0; flex: 1; }
+header nav button, header .reset { background: transparent; color: #cfd3e0; border: 1px solid #3b4254; padding: 6px 12px; border-radius: 6px; cursor: pointer; }
+header nav button.on { background: #4f6df5; color: #fff; border-color: #4f6df5; }
+.pad { padding: 20px; }
+main { padding: 16px 20px; }
+.bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+button, select, input { font: inherit; padding: 5px 8px; border: 1px solid #c8ccd8; border-radius: 6px; background: #fff; }
+button { cursor: pointer; }
+button.primary { background: #4f6df5; color: #fff; border-color: #4f6df5; }
+.err { color: #b42318; margin: 8px 0; }
