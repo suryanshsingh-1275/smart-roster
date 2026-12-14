@@ -43,3 +43,9 @@ tr.cov td:first-child { background: #f7f8fc; font-weight: 600; }
 .panel li.ERROR { color: #b42318; }
 .panel li.WARNING { color: #8a5a00; }
 .sug { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid #eee; }
+
+.summary { padding: 8px 12px; border-radius: 6px; margin-bottom: 12px; font-weight: 600; }
+.summary.bad { background: #fde8e8; color: #b42318; }
+.summary.good { background: #e6f6ec; color: #067647; }
+.legend { margin-bottom: 8px; }
+.legend span { margin-right: 10px; font-size: 12px; }
