@@ -17,3 +17,21 @@ button.primary { background: #4f6df5; color: #fff; border-color: #4f6df5; }
 .setup section { background: #fff; border: 1px solid #dde0ea; border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; max-height: 340px; overflow: auto; }
 .setup table td, .setup table th { padding: 3px 6px; text-align: left; }
 .setup input, .setup select { width: 150px; }
+
+.scroll { overflow: auto; max-height: 62vh; background: #fff; border: 1px solid #dde0ea; border-radius: 8px; }
+table { border-collapse: collapse; }
+table.grid th, table.grid td { border: 1px solid #eceef5; padding: 2px; text-align: center; min-width: 38px; font-size: 12px; }
+table.grid th { position: sticky; top: 0; background: #f0f2f9; z-index: 2; }
+table.grid th:first-child, table.grid td:first-child { position: sticky; left: 0; background: #fff; text-align: left; min-width: 190px; z-index: 1; padding: 4px 8px; }
+table.grid th:first-child { z-index: 3; background: #f0f2f9; }
+th.sun { color: #b42318; }
+td.ok { background: #e6f6ec; }
+td.bad { background: #fde8e8; color: #b42318; font-weight: 700; cursor: pointer; }
+td.closed { color: #aaa; }
+tr.cov td:first-child { background: #f7f8fc; font-weight: 600; }
+.cell { width: 38px; padding: 2px 0; border: none; text-align: center; font-size: 12px; font-weight: 600; appearance: none; cursor: pointer; }
+.cell.W { background: #d9f2e1; }
+.cell.WO { background: #ffe9b8; }
+.cell.H { background: #e4e6ec; color: #777; }
+.cell.L { background: #ffd0d0; }
+.cell.C { background: #cfe0ff; }
