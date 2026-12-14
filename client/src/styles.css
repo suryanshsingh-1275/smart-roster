@@ -35,3 +35,11 @@ tr.cov td:first-child { background: #f7f8fc; font-weight: 600; }
 .cell.H { background: #e4e6ec; color: #777; }
 .cell.L { background: #ffd0d0; }
 .cell.C { background: #cfe0ff; }
+
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+.panel { background: #fff; border: 1px solid #dde0ea; border-radius: 8px; padding: 10px 14px; max-height: 300px; overflow: auto; }
+.panel h4 { margin: 0 0 8px; }
+.panel li { margin: 4px 0; cursor: pointer; }
+.panel li.ERROR { color: #b42318; }
+.panel li.WARNING { color: #8a5a00; }
+.sug { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid #eee; }
