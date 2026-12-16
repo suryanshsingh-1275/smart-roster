@@ -36,7 +36,7 @@ export function validate(data: Data, roster: Roster): Issue[] {
   const weeks = weeksOf(dates);
   for (const e of data.employees) {
     for (const w of weeks) {
-      if (w.length >= 4 && w.every(d => cells[e.id]?.[d] === 'W'))
+      if (w.length >= 6 && w.every(d => cells[e.id]?.[d] === 'W'))
         issues.push({ id: id(), severity: 'WARNING', type: 'MISSING_OFF', employeeId: e.id, date: w[0],
           message: `${e.name} has no rest day in the week of ${w[0]}.` });
       if (e.preferredOff.length)

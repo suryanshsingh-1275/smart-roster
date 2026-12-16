@@ -61,7 +61,7 @@ export function generateRoster(data: Data, month: string): Roster {
 
   for (const e of order) {
     for (const w of weeks) {
-      if (w.length < 4) continue;                             // tiny month-edge fragments need no off
+      if (w.length < 6) continue;                             // tiny month-edge fragments need no off
       if (w.some(d => cells[e.id][d] !== 'W')) continue;      // already has a rest day (leave/closed day)
       let best = w[0], bestCost = Infinity;
       for (const d of w) {
