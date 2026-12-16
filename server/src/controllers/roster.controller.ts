@@ -1,49 +1,50 @@
-import { RequestHandler } from 'express';
-import { db, save } from '../store';
+import { RosterModel } from '../models';
 import { generateRoster } from '../engine';
 import { suggest, applySuggestion } from '../suggest';
+import { loadData, getRoster, saveRoster } from '../services/data.service';
 import { buildPayload } from '../services/roster.service';
 import { HttpError } from '../middleware/errorHandler';
-import { Status } from '../types';
+import { ah } from '../utils/asyncHandler';
 
-const STATUSES: Status[] = ['W', 'WO', 'H', 'L', 'C'];
+const STATUSES = ['W', 'WO', 'H', 'L', 'C'];
 
-const rosterOf = (month: string) => {
-  const r = db.rosters[month];
+const rosterOf = async (month: string) => {
+  const r = await getRoster(month);
   if (!r) throw new HttpError(404, 'Generate the roster first');
   return r;
 };
 
-export const generate: RequestHandler = (req, res) => {
+export const generate = ah(async (req, res) => {
   const month = String(req.body.month || '');
   if (!/^\d{4}-\d{2}$/.test(month)) throw new HttpError(400, 'month must be YYYY-MM');
-  db.rosters[month] = generateRoster(db.data, month);
-  save();
-  res.json(buildPayload(month));
-};
+  await saveRoster(generateRoster(await loadData(), month));
+  res.json(await buildPayload(month));
+});
 
-export const get: RequestHandler = (req, res) => {
-  res.json(buildPayload(req.params.month));
-};
+export const get = ah(async (req, res) => {
+  res.json(await buildPayload(req.params.month));
+});
 
-export const setCell: RequestHandler = (req, res) => {
-  const r = rosterOf(req.params.month);
+export const setCell = ah(async (req, res) => {
+  const { month } = req.params;
+  await rosterOf(month);
   const { employeeId, date, status } = req.body;
   if (!STATUSES.includes(status)) throw new HttpError(400, 'Invalid status');
-  (r.cells[employeeId] ??= {})[date] = status;
-  save();
-  res.json(buildPayload(req.params.month));        // every manual edit is re-validated
-};
+  if (!/^[\w-]+$/.test(String(employeeId))) throw new HttpError(400, 'Invalid employeeId');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date)) || !String(date).startsWith(month)) throw new HttpError(400, 'Invalid date');
+  await RosterModel.updateOne({ month }, { $set: { [`cells.${employeeId}.${date}`]: status } });
+  res.json(await buildPayload(month));             // every manual edit is re-validated
+});
 
-export const getSuggestions: RequestHandler = (req, res) => {
-  const r = db.rosters[req.params.month];
+export const getSuggestions = ah(async (req, res) => {
+  const r = await getRoster(req.params.month);
   if (!r) return void res.json([]);
-  res.json(suggest(db.data, r, String(req.query.processId), String(req.query.date)));
-};
+  res.json(suggest(await loadData(), r, String(req.query.processId), String(req.query.date)));
+});
 
-export const apply: RequestHandler = (req, res) => {
-  const r = rosterOf(req.params.month);
-  db.rosters[req.params.month] = applySuggestion(db.data, r, req.body);
-  save();
-  res.json(buildPayload(req.params.month));
-};
+export const apply = ah(async (req, res) => {
+  const { month } = req.params;
+  const r = await rosterOf(month);
+  await saveRoster(applySuggestion(await loadData(), r, req.body));
+  res.json(await buildPayload(month));
+});

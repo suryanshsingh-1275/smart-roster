@@ -1,72 +1,68 @@
-import { db, save, uid } from '../store';
+import { models, RosterModel } from '../models';
 import { HttpError } from '../middleware/errorHandler';
-import { Leave, Roster } from '../types';
+import { uid } from '../utils/uid';
 
-export const COLLECTIONS = ['pods', 'employees', 'brands', 'processes', 'assignments', 'leaves', 'holidays'];
+export const COLLECTIONS = Object.keys(models);
+const STRIP = '-_id -__v';
 
-const coll = (c: string) => (db.data as any)[c] as any[];
-
-function normalize(c: string, b: any) {
-  if (c === 'processes') { b.minStaff = Number(b.minStaff) || 1; b.minStaffByWeekday = b.minStaffByWeekday ?? {}; }
-  if (c === 'employees') { b.preferredOff = b.preferredOff ?? []; b.podId = b.podId || null; }
-  return b;
+function normalize(c: string, input: any) {
+  const { _id, __v, id, ...body } = input;
+  if (c === 'processes' && 'minStaff' in body) body.minStaff = Number(body.minStaff) || 1;
+  if (c === 'employees' && 'podId' in body) body.podId = body.podId || null;
+  if (c === 'pods' && 'leadId' in body) body.leadId = body.leadId || null;
+  return body;
 }
 
 /** A leave added/changed/removed after generation is reflected in that month's roster immediately. */
-function syncLeave(l: Leave, removed = false) {
-  const r: Roster | undefined = db.rosters[l.date.slice(0, 7)];
-  if (!r) return;
-  (r.cells[l.employeeId] ??= {})[l.date] = removed ? 'W' : l.type === 'LEAVE' ? 'L' : 'C';
+async function syncLeave(l: { employeeId: string; date: string; type: string }, removed = false) {
+  const status = removed ? 'W' : l.type === 'LEAVE' ? 'L' : 'C';
+  await RosterModel.updateOne({ month: l.date.slice(0, 7) }, { $set: { [`cells.${l.employeeId}.${l.date}`]: status } });
 }
 
-function cascade(c: string, id: string) {
-  const d = db.data;
+async function cascade(c: string, id: string) {
   if (c === 'employees') {
-    d.assignments = d.assignments.filter(a => a.employeeId !== id);
-    d.leaves = d.leaves.filter(l => l.employeeId !== id);
-    d.pods.forEach(p => { if (p.leadId === id) p.leadId = null; });
-    Object.values(db.rosters).forEach(r => { delete r.cells[id]; r.overrides = r.overrides.filter(o => o.employeeId !== id); });
+    await models.assignments.deleteMany({ employeeId: id });
+    await models.leaves.deleteMany({ employeeId: id });
+    await models.pods.updateMany({ leadId: id }, { leadId: null });
+    await RosterModel.updateMany({}, { $unset: { [`cells.${id}`]: '' }, $pull: { overrides: { employeeId: id } } });
   }
   if (c === 'processes') {
-    d.assignments = d.assignments.filter(a => a.processId !== id);
-    Object.values(db.rosters).forEach(r => { r.overrides = r.overrides.filter(o => o.processId !== id); });
+    await models.assignments.deleteMany({ processId: id });
+    await RosterModel.updateMany({}, { $pull: { overrides: { processId: id } } });
   }
   if (c === 'brands') {
-    d.processes.filter(p => p.brandId === id).forEach(p => cascade('processes', p.id));
-    d.processes = d.processes.filter(p => p.brandId !== id);
+    const procs = await models.processes.find({ brandId: id }).select('id').lean();
+    for (const p of procs) await cascade('processes', (p as any).id);
+    await models.processes.deleteMany({ brandId: id });
   }
-  if (c === 'pods') d.employees.forEach(e => { if (e.podId === id) e.podId = null; });
+  if (c === 'pods') await models.employees.updateMany({ podId: id }, { podId: null });
 }
 
-export function createItem(c: string, body: any) {
-  const item = normalize(c, { ...body, id: uid() });
-  if (c === 'assignments' && coll(c).some(a => a.employeeId === item.employeeId && a.processId === item.processId))
-    throw new HttpError(409, 'Employee already assigned to this process');
-  if (c === 'leaves') {
-    const old = coll(c).find(l => l.employeeId === item.employeeId && l.date === item.date);
-    if (old) db.data.leaves = db.data.leaves.filter(l => l.id !== old.id);
-    syncLeave(item);
-  }
-  coll(c).push(item);
-  save();
-  return item;
+export async function createItem(c: string, body: any) {
+  const Model = models[c];
+  const doc = new Model({ ...normalize(c, body), id: uid() });
+  await doc.validate();                                              // schema validation first (nothing is deleted if it fails)
+  if (c === 'leaves') await Model.deleteMany({ employeeId: doc.employeeId, date: doc.date });  // one leave per day: replace
+  await doc.save();
+  const out: any = doc.toObject();
+  delete out._id; delete out.__v;
+  if (c === 'leaves') await syncLeave(out);
+  return out;
 }
 
-export function updateItem(c: string, id: string, body: any) {
-  const i = coll(c).findIndex(x => x.id === id);
-  if (i < 0) throw new HttpError(404, 'Not found');
-  const item = normalize(c, { ...coll(c)[i], ...body, id });
-  coll(c)[i] = item;
-  if (c === 'leaves') syncLeave(item);
-  save();
-  return item;
+export async function updateItem(c: string, id: string, body: any) {
+  const doc: any = await models[c]
+    .findOneAndUpdate({ id }, normalize(c, body), { new: true, runValidators: true })
+    .select(STRIP).lean();
+  if (!doc) throw new HttpError(404, 'Not found');
+  if (c === 'leaves') await syncLeave(doc);
+  return doc;
 }
 
-export function removeItem(c: string, id: string) {
-  const item = coll(c).find(x => x.id === id);
+export async function removeItem(c: string, id: string) {
+  const item: any = await models[c].findOne({ id }).lean();
   if (!item) throw new HttpError(404, 'Not found');
-  cascade(c, id);
-  (db.data as any)[c] = coll(c).filter(x => x.id !== id);
-  if (c === 'leaves') syncLeave(item, true);
-  save();
+  await cascade(c, id);
+  await models[c].deleteOne({ id });
+  if (c === 'leaves') await syncLeave(item, true);
 }

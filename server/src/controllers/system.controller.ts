@@ -1,5 +1,5 @@
-import { RequestHandler } from 'express';
-import { db, reset } from '../store';
+import { loadData, resetAll } from '../services/data.service';
+import { ah } from '../utils/asyncHandler';
 
-export const getData: RequestHandler = (_req, res) => { res.json(db.data); };
-export const resetData: RequestHandler = (_req, res) => { reset(); res.json({ ok: true }); };
+export const getData = ah(async (_req, res) => { res.json(await loadData()); });
+export const resetData = ah(async (_req, res) => { await resetAll(); res.json({ ok: true }); });
