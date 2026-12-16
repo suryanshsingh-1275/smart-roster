@@ -14,6 +14,7 @@ export default function RosterView({ data, refresh }: { data: Data; refresh: () 
   const [entity, setEntity] = useState('');
   const [payload, setPayload] = useState<RosterPayload | null>(null);
   const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
   const [gap, setGap] = useState<{ processId: string; date: string } | null>(null);
   const [sugs, setSugs] = useState<Suggestion[]>([]);
 
@@ -21,6 +22,13 @@ export default function RosterView({ data, refresh }: { data: Data; refresh: () 
     try { setPayload(await fn()); setErr(''); } catch (e: any) { setErr(e.message); }
   };
   useEffect(() => { run(() => api.roster(month)); setGap(null); }, [month, data]);
+
+  const generate = async () => {
+    setBusy(true);
+    setGap(null); setSugs([]);
+    await run(() => api.generate(month));
+    setBusy(false);
+  };
 
   const dates = useMemo(() => monthDates(month), [month]);
   const options = viewOptions(data, view);
@@ -44,7 +52,7 @@ export default function RosterView({ data, refresh }: { data: Data; refresh: () 
 
   return (
     <main>
-      <Toolbar month={month} setMonth={setMonth} hasRoster={!!roster} onGenerate={() => run(() => api.generate(month))}
+      <Toolbar month={month} setMonth={setMonth} hasRoster={!!roster} busy={busy} onGenerate={generate}
         view={view} setView={setView} entity={entity} setEntity={setEntity} options={options}
         onExport={() => roster && downloadCsv(data, roster, month, dates)} />
       <QuickLeave data={data} refresh={refresh} onError={setErr} />
@@ -57,6 +65,9 @@ export default function RosterView({ data, refresh }: { data: Data; refresh: () 
           <div className={'summary ' + (errors.length ? 'bad' : 'good')}>
             {errors.length ? `${errors.length} coverage error(s) must be resolved before publishing` : 'All mandatory coverage requirements are met'}
             {' · '}{warnings} warning(s)
+            <span style={{ float: 'right', fontWeight: 400 }}>
+              Last generated: {new Date(roster.generatedAt).toLocaleTimeString()}
+            </span>
           </div>
           <div className="legend">
             <span>W working</span><span>WO weekly off</span><span>H closed/holiday</span><span>L leave</span><span>C comp-off</span>

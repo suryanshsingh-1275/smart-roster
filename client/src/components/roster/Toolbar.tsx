@@ -2,7 +2,7 @@ import { View } from '../../lib/roster';
 
 interface Props {
   month: string; setMonth: (m: string) => void;
-  hasRoster: boolean; onGenerate: () => void;
+  hasRoster: boolean; busy: boolean; onGenerate: () => void;
   view: View; setView: (v: View) => void;
   entity: string; setEntity: (e: string) => void;
   options: { id: string; name: string }[];
@@ -13,8 +13,8 @@ export default function Toolbar(p: Props) {
   return (
     <div className="bar">
       <input type="month" value={p.month} onChange={e => p.setMonth(e.target.value)} />
-      <button className="primary" onClick={p.onGenerate}>
-        {p.hasRoster ? 'Regenerate (discards manual edits)' : 'Generate roster'}
+      <button className="primary" onClick={p.onGenerate} disabled={p.busy}>
+        {p.busy ? 'Generating…' : p.hasRoster ? 'Regenerate (discards manual edits)' : 'Generate roster'}
       </button>
       <select value={p.view} onChange={e => p.setView(e.target.value as View)}>
         <option value="company">Company view</option>
