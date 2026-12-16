@@ -7,7 +7,11 @@ export class HttpError extends Error {
 export const notFound: RequestHandler = (_req, res) => { res.status(404).send('Route not found'); };
 
 export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
-  const status = err instanceof HttpError ? err.status : 500;
+  let status = 500;
+  let message = err.message || 'Server error';
+  if (err instanceof HttpError) status = err.status;
+  else if (err.name === 'ValidationError' || err.name === 'CastError') status = 400;   // Mongoose schema validation
+  else if (err.code === 11000) { status = 409; message = 'Already exists (duplicate entry)'; } // unique index
   if (status === 500) console.error(err);
-  res.status(status).send(err.message || 'Server error');
+  res.status(status).send(message);
 };
