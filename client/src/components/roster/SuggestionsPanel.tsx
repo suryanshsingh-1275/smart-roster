@@ -8,6 +8,12 @@ interface Props {
   onApply: (s: Suggestion) => void;
 }
 
+const LABEL: Record<Suggestion['type'], string> = {
+  MOVE_OFF: 'Move off',
+  REASSIGN: 'Cover',
+  CALL_IN: 'Call in',
+};
+
 export default function SuggestionsPanel({ data, gap, suggestions, onApply }: Props) {
   return (
     <div className="panel">
@@ -16,7 +22,11 @@ export default function SuggestionsPanel({ data, gap, suggestions, onApply }: Pr
       {gap && !suggestions.length && <p>No candidate found. Needs manual action: borrow a resource or change the rule.</p>}
       {suggestions.map((s, i) => (
         <div className="sug" key={i}>
-          <span>{s.text}</span>
+          <span>
+            <b className={'tag ' + s.type}>{LABEL[s.type]}</b>
+            {i === 0 && <b className="tag best">Best</b>}
+            {s.text}
+          </span>
           <button className="primary" onClick={() => onApply(s)}>Apply</button>
         </div>
       ))}
