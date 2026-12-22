@@ -3,6 +3,7 @@ import { api } from '../api';
 import { Data, Issue, RosterPayload, Status, Suggestion } from '../types';
 import { View, downloadCsv, monthDates, viewOptions, viewScope } from '../lib/roster';
 import Toolbar from './roster/Toolbar';
+import Overview from './roster/Overview';
 import QuickLeave from './roster/QuickLeave';
 import RosterGrid from './roster/RosterGrid';
 import IssuesPanel from './roster/IssuesPanel';
@@ -62,6 +63,8 @@ export default function RosterView({ data, refresh }: { data: Data; refresh: () 
 
       {roster && payload && (
         <>
+          <Overview employees={data.employees.length} processes={data.processes.length}
+            errors={errors.length} warnings={warnings} />
           <div className={'summary ' + (errors.length ? 'bad' : 'good')}>
             {errors.length ? `${errors.length} coverage error(s) must be resolved before publishing` : 'All mandatory coverage requirements are met'}
             {' · '}{warnings} warning(s)
